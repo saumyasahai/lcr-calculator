@@ -1,0 +1,688 @@
+<title>Liquidity Coverage Ratio Calculator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    --bg: #f4f6f4;
+    --surface: #ffffff;
+    --surface-alt: #eaf0ed;
+    --text: #16211d;
+    --text-muted: #57655f;
+    --border: #d7e0da;
+    --accent: #16665c;
+    --accent-strong: #0e4d45;
+    --accent-soft: #dcece7;
+    --good: #1b7a4d;
+    --good-soft: #dcf0e3;
+    --warn: #a8701f;
+    --warn-soft: #f6e8d3;
+    --critical: #af3b2d;
+    --critical-soft: #f7ddd7;
+    --shadow: 0 1px 2px rgba(15, 30, 24, 0.04), 0 8px 24px rgba(15, 30, 24, 0.06);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1613;
+      --surface: #141f1b;
+      --surface-alt: #1a2823;
+      --text: #e7eeea;
+      --text-muted: #9db0a8;
+      --border: #253530;
+      --accent: #4fbba9;
+      --accent-strong: #7fd4c4;
+      --accent-soft: #17332d;
+      --good: #4fbf84;
+      --good-soft: #163828;
+      --warn: #e0ac53;
+      --warn-soft: #3a2e18;
+      --critical: #e27462;
+      --critical-soft: #3b241f;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0d1613;
+    --surface: #141f1b;
+    --surface-alt: #1a2823;
+    --text: #e7eeea;
+    --text-muted: #9db0a8;
+    --border: #253530;
+    --accent: #4fbba9;
+    --accent-strong: #7fd4c4;
+    --accent-soft: #17332d;
+    --good: #4fbf84;
+    --good-soft: #163828;
+    --warn: #e0ac53;
+    --warn-soft: #3a2e18;
+    --critical: #e27462;
+    --critical-soft: #3b241f;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+  :root[data-theme="light"] {
+    --bg: #f4f6f4;
+    --surface: #ffffff;
+    --surface-alt: #eaf0ed;
+    --text: #16211d;
+    --text-muted: #57655f;
+    --border: #d7e0da;
+    --accent: #16665c;
+    --accent-strong: #0e4d45;
+    --accent-soft: #dcece7;
+    --good: #1b7a4d;
+    --good-soft: #dcf0e3;
+    --warn: #a8701f;
+    --warn-soft: #f6e8d3;
+    --critical: #af3b2d;
+    --critical-soft: #f7ddd7;
+    --shadow: 0 1px 2px rgba(15, 30, 24, 0.04), 0 8px 24px rgba(15, 30, 24, 0.06);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+  }
+
+  header.top {
+    margin-bottom: 32px;
+  }
+
+  .eyebrow {
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  h1 {
+    margin: 0 0 10px;
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+    font-weight: 500;
+    font-size: clamp(28px, 4vw, 38px);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+    color: var(--text);
+  }
+
+  .lede {
+    margin: 0;
+    max-width: 60ch;
+    color: var(--text-muted);
+    font-size: 15px;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    aside.result-panel { position: static; order: -1; }
+  }
+
+  .inputs { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    box-shadow: var(--shadow);
+  }
+
+  .card h2 {
+    margin: 0 0 4px;
+    font-size: 16px;
+    font-weight: 650;
+    letter-spacing: -0.005em;
+  }
+
+  .card h2 .hint {
+    font-weight: 400;
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+
+  .card .subhead {
+    margin: 0 0 16px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+
+  .hqla-row {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr auto;
+    gap: 10px;
+    align-items: end;
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+  }
+  .hqla-row:first-of-type { border-top: none; padding-top: 0; }
+
+  .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+
+  .field label {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .field .field-note { font-size: 11.5px; color: var(--text-muted); }
+
+  input[type="text"],
+  input[type="number"],
+  select {
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 10px;
+    color: var(--text);
+    width: 100%;
+  }
+
+  input[type="number"] { font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", monospace; }
+
+  input:focus-visible, select:focus-visible, button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .haircut-static {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", monospace;
+    font-size: 13px;
+    color: var(--text-muted);
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 10px;
+  }
+
+  .quick-add {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .chip {
+    font: inherit;
+    font-size: 12.5px;
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    border: 1px solid transparent;
+    border-radius: 999px;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+  .chip:hover { border-color: var(--accent); }
+
+  .rows { display: flex; flex-direction: column; gap: 8px; }
+
+  .row {
+    display: grid;
+    grid-template-columns: 1.6fr 0.9fr 0.6fr auto;
+    gap: 8px;
+    align-items: center;
+  }
+
+  @media (max-width: 520px) {
+    .row { grid-template-columns: 1fr 1fr; }
+    .row .remove-row { grid-column: 2; justify-self: end; }
+  }
+
+  .row input { padding: 8px 9px; font-size: 13.5px; }
+
+  .remove-row {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+    padding: 6px;
+    border-radius: 6px;
+  }
+  .remove-row:hover { color: var(--critical); background: var(--critical-soft); }
+
+  .add-row {
+    margin-top: 12px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    background: none;
+    border: 1px dashed var(--border);
+    color: var(--accent);
+    border-radius: 8px;
+    padding: 9px 12px;
+    width: 100%;
+    cursor: pointer;
+  }
+  .add-row:hover { background: var(--accent-soft); border-color: var(--accent); }
+
+  .subtotal {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    font-size: 13.5px;
+    color: var(--text-muted);
+  }
+  .subtotal span { font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", monospace; color: var(--text); font-variant-numeric: tabular-nums; }
+
+  aside.result-panel {
+    position: sticky;
+    top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .gauge-card { display: flex; flex-direction: column; gap: 18px; }
+
+  .gauge-readout {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .lcr-value {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", monospace;
+    font-size: 42px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lcr-status {
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+
+  .status-good { color: var(--good); background: var(--good-soft); }
+  .status-warn { color: var(--warn); background: var(--warn-soft); }
+  .status-critical { color: var(--critical); background: var(--critical-soft); }
+
+  .gauge-track {
+    position: relative;
+    height: 16px;
+    border-radius: 999px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .gauge-fill {
+    position: absolute;
+    inset: 0;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(100deg, var(--accent), var(--accent-strong) 55%, var(--accent));
+    background-size: 220% 100%;
+    transition: width 0.4s ease, background-color 0.3s ease;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .gauge-fill { animation: shimmer 5s linear infinite; }
+  }
+  @keyframes shimmer {
+    0% { background-position: 0% 0; }
+    100% { background-position: 220% 0; }
+  }
+
+  .gauge-threshold {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    left: 50%;
+    width: 2px;
+    background: var(--text);
+    opacity: 0.35;
+  }
+
+  .gauge-caption {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  dl.breakdown {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    font-size: 13px;
+  }
+  dl.breakdown div {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 9px;
+    border-top: 1px solid var(--border);
+  }
+  dl.breakdown div:first-child { border-top: none; padding-top: 0; }
+  dl.breakdown dt { color: var(--text-muted); }
+  dl.breakdown dd {
+    margin: 0;
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", monospace;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  dl.breakdown div.total dt, dl.breakdown div.total dd { color: var(--text); font-weight: 650; }
+
+  .disclaimer {
+    margin: 0;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  .unit-note {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin: 4px 0 18px;
+  }
+  .unit-note input {
+    width: 90px;
+    display: inline-block;
+    padding: 5px 7px;
+    font-size: 12px;
+    margin-left: 4px;
+  }
+</style>
+
+<div class="app">
+  <header class="top">
+    <p class="eyebrow">Basel III · Simplified model</p>
+    <h1>Liquidity Coverage Ratio Calculator</h1>
+    <p class="lede">LCR = High‑Quality Liquid Assets ÷ Net Cash Outflows over a 30‑calendar‑day stress period. Enter figures in one consistent unit (e.g. $ millions).</p>
+  </header>
+
+  <div class="layout">
+    <div class="inputs">
+      <section class="card">
+        <h2>High‑quality liquid assets (HQLA)</h2>
+        <p class="subhead">Level 2 assets are capped at 40% of total HQLA; Level 2B is further capped at 15%.</p>
+
+        <div class="hqla-row">
+          <div class="field">
+            <label for="l1-amount">Level 1 assets</label>
+            <span class="field-note">Cash, central bank reserves, qualifying sovereign debt</span>
+          </div>
+          <div class="field">
+            <label for="l1-amount">Amount</label>
+            <input type="number" id="l1-amount" min="0" step="any" value="0" inputmode="decimal" />
+          </div>
+          <div class="field">
+            <label>Haircut</label>
+            <div class="haircut-static">0%</div>
+          </div>
+        </div>
+
+        <div class="hqla-row">
+          <div class="field">
+            <label for="l2a-amount">Level 2A assets</label>
+            <span class="field-note">AA‑ rated sovereign &amp; corporate debt, covered bonds</span>
+          </div>
+          <div class="field">
+            <label for="l2a-amount">Amount</label>
+            <input type="number" id="l2a-amount" min="0" step="any" value="0" inputmode="decimal" />
+          </div>
+          <div class="field">
+            <label>Haircut</label>
+            <div class="haircut-static">15%</div>
+          </div>
+        </div>
+
+        <div class="hqla-row">
+          <div class="field">
+            <label for="l2b-amount">Level 2B assets</label>
+            <span class="field-note">Lower‑rated corporate debt, equities, RMBS</span>
+          </div>
+          <div class="field">
+            <label for="l2b-amount">Amount</label>
+            <input type="number" id="l2b-amount" min="0" step="any" value="0" inputmode="decimal" />
+          </div>
+          <div class="field">
+            <label for="l2b-haircut">Haircut</label>
+            <select id="l2b-haircut">
+              <option value="0.5" selected>50%</option>
+              <option value="0.25">25% (RMBS)</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Cash outflows <span class="hint">— 30‑day stress</span></h2>
+        <p class="subhead">Add each funding category with its outflow rate.</p>
+        <div class="quick-add" id="outflow-presets">
+          <button type="button" class="chip" data-name="Retail deposits — stable" data-rate="5">Retail, stable · 5%</button>
+          <button type="button" class="chip" data-name="Retail deposits — less stable" data-rate="10">Retail, less stable · 10%</button>
+          <button type="button" class="chip" data-name="Unsecured wholesale — operational" data-rate="25">Wholesale, operational · 25%</button>
+          <button type="button" class="chip" data-name="Unsecured wholesale — non‑operational" data-rate="40">Wholesale, non‑op · 40%</button>
+          <button type="button" class="chip" data-name="Secured funding" data-rate="0">Secured funding · 0%</button>
+          <button type="button" class="chip" data-name="Other contractual outflows" data-rate="100">Other contractual · 100%</button>
+        </div>
+        <div class="rows" id="outflow-rows"></div>
+        <button type="button" class="add-row" data-target="outflow">+ Add outflow item</button>
+        <div class="subtotal"><span class="label">Total cash outflows</span><span id="outflow-total">0</span></div>
+      </section>
+
+      <section class="card">
+        <h2>Cash inflows <span class="hint">— capped at 75% of outflows</span></h2>
+        <p class="subhead">Add expected contractual inflows with their inflow rate.</p>
+        <div class="quick-add" id="inflow-presets">
+          <button type="button" class="chip" data-name="Secured lending (reverse repo)" data-rate="0">Secured lending · 0%</button>
+          <button type="button" class="chip" data-name="Retail &amp; SME inflows" data-rate="50">Retail/SME · 50%</button>
+          <button type="button" class="chip" data-name="Wholesale inflows — financial counterparties" data-rate="100">Wholesale, financial · 100%</button>
+          <button type="button" class="chip" data-name="Other contractual inflows" data-rate="50">Other contractual · 50%</button>
+        </div>
+        <div class="rows" id="inflow-rows"></div>
+        <button type="button" class="add-row" data-target="inflow">+ Add inflow item</button>
+        <div class="subtotal"><span class="label">Total cash inflows</span><span id="inflow-total">0</span></div>
+      </section>
+    </div>
+
+    <aside class="result-panel">
+      <div class="card gauge-card">
+        <p class="eyebrow">Result</p>
+        <div class="gauge-readout">
+          <span class="lcr-value" id="lcr-value">—</span>
+          <span class="lcr-status" id="lcr-status"></span>
+        </div>
+        <div>
+          <div class="gauge-track">
+            <div class="gauge-fill" id="gauge-fill"></div>
+            <div class="gauge-threshold"></div>
+          </div>
+          <div class="gauge-caption"><span>0%</span><span>100% minimum</span><span>200%+</span></div>
+        </div>
+        <dl class="breakdown">
+          <div><dt>Level 1 (HQLA)</dt><dd id="b-l1">0</dd></div>
+          <div><dt>Level 2, capped</dt><dd id="b-l2">0</dd></div>
+          <div class="total"><dt>Total adjusted HQLA</dt><dd id="b-hqla">0</dd></div>
+          <div><dt>Total outflows</dt><dd id="b-outflow">0</dd></div>
+          <div><dt>Inflows applied (≤75%)</dt><dd id="b-inflow">0</dd></div>
+          <div class="total"><dt>Net cash outflows</dt><dd id="b-net">0</dd></div>
+        </dl>
+      </div>
+      <p class="disclaimer">Simplified educational implementation of the Basel III LCR framework (BCBS 238). Level 2 caps are applied using the standard sequential‑cap method. Not a substitute for regulatory reporting or supervisory guidance.</p>
+    </aside>
+  </div>
+</div>
+
+<script>
+  (function () {
+    "use strict";
+
+    var fmt = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+
+    function num(el) {
+      var v = parseFloat(el.value);
+      return isFinite(v) && v >= 0 ? v : 0;
+    }
+
+    function makeRow(target, name, rate) {
+      var row = document.createElement("div");
+      row.className = "row";
+      row.innerHTML =
+        '<input type="text" class="row-name" placeholder="Category name" />' +
+        '<input type="number" class="row-amount" min="0" step="any" placeholder="Amount" inputmode="decimal" />' +
+        '<input type="number" class="row-rate" min="0" max="100" step="any" placeholder="Rate %" inputmode="decimal" />' +
+        '<button type="button" class="remove-row" aria-label="Remove row">×</button>';
+      row.querySelector(".row-name").value = name || "";
+      row.querySelector(".row-rate").value = rate != null ? rate : "";
+      row.querySelector(".remove-row").addEventListener("click", function () {
+        row.remove();
+        recalc();
+      });
+      row.addEventListener("input", recalc);
+      document.getElementById(target + "-rows").appendChild(row);
+    }
+
+    function sumRows(target) {
+      var rows = document.querySelectorAll("#" + target + "-rows .row");
+      var total = 0;
+      rows.forEach(function (row) {
+        var amount = num(row.querySelector(".row-amount"));
+        var rate = num(row.querySelector(".row-rate"));
+        total += amount * (rate / 100);
+      });
+      return total;
+    }
+
+    document.querySelectorAll(".add-row").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        makeRow(btn.getAttribute("data-target"), "", "");
+      });
+    });
+
+    document.querySelectorAll("#outflow-presets .chip").forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        makeRow("outflow", chip.getAttribute("data-name"), chip.getAttribute("data-rate"));
+        recalc();
+      });
+    });
+
+    document.querySelectorAll("#inflow-presets .chip").forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        makeRow("inflow", chip.getAttribute("data-name"), chip.getAttribute("data-rate"));
+        recalc();
+      });
+    });
+
+    ["l1-amount", "l2a-amount", "l2b-amount", "l2b-haircut"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", recalc);
+      document.getElementById(id).addEventListener("change", recalc);
+    });
+
+    function setStatus(lcr) {
+      var statusEl = document.getElementById("lcr-status");
+      var fillEl = document.getElementById("gauge-fill");
+      var cls, label;
+      if (!isFinite(lcr)) {
+        cls = "status-good"; label = "No stressed outflows";
+      } else if (lcr < 100) {
+        cls = "status-critical"; label = "Below minimum";
+      } else if (lcr < 120) {
+        cls = "status-warn"; label = "Meets minimum, thin buffer";
+      } else {
+        cls = "status-good"; label = "Comfortable buffer";
+      }
+      statusEl.className = "lcr-status " + cls;
+      statusEl.textContent = label;
+
+      var pct = isFinite(lcr) ? Math.max(0, Math.min(lcr, 200)) / 200 * 100 : 100;
+      fillEl.style.width = pct + "%";
+      var color = cls === "status-good" ? "var(--good)" : cls === "status-warn" ? "var(--warn)" : "var(--critical)";
+      fillEl.style.setProperty("background", cls === "status-good"
+        ? "linear-gradient(100deg, var(--good), var(--accent-strong) 55%, var(--good))"
+        : cls === "status-warn"
+        ? "linear-gradient(100deg, var(--warn), var(--warn) 55%, var(--warn))"
+        : "linear-gradient(100deg, var(--critical), var(--critical) 55%, var(--critical))");
+    }
+
+    function recalc() {
+      var l1 = num(document.getElementById("l1-amount"));
+      var l2aRaw = num(document.getElementById("l2a-amount"));
+      var l2bRaw = num(document.getElementById("l2b-amount"));
+      var l2bHaircut = parseFloat(document.getElementById("l2b-haircut").value);
+
+      var l2aAdj = l2aRaw * 0.85;
+      var l2bAdj = l2bRaw * (1 - l2bHaircut);
+
+      var cap2B = (0.15 / 0.85) * (l1 + l2aAdj);
+      var capped2B = Math.min(l2bAdj, Math.max(cap2B, 0));
+
+      var subtotal2 = l2aAdj + capped2B;
+      var cap2 = (0.40 / 0.60) * l1;
+      var capped2 = Math.min(subtotal2, Math.max(cap2, 0));
+
+      var totalHQLA = l1 + Math.max(capped2, 0);
+
+      var outflowTotal = sumRows("outflow");
+      var inflowRaw = sumRows("inflow");
+      var inflowCap = 0.75 * outflowTotal;
+      var inflowApplied = Math.min(inflowRaw, inflowCap);
+      var netOutflow = Math.max(outflowTotal - inflowApplied, 0);
+
+      var lcr;
+      if (netOutflow > 0) {
+        lcr = (totalHQLA / netOutflow) * 100;
+      } else {
+        lcr = Infinity;
+      }
+
+      document.getElementById("outflow-total").textContent = fmt.format(outflowTotal);
+      document.getElementById("inflow-total").textContent = fmt.format(inflowRaw);
+
+      document.getElementById("b-l1").textContent = fmt.format(l1);
+      document.getElementById("b-l2").textContent = fmt.format(Math.max(capped2, 0));
+      document.getElementById("b-hqla").textContent = fmt.format(totalHQLA);
+      document.getElementById("b-outflow").textContent = fmt.format(outflowTotal);
+      document.getElementById("b-inflow").textContent = fmt.format(inflowApplied);
+      document.getElementById("b-net").textContent = fmt.format(netOutflow);
+
+      document.getElementById("lcr-value").textContent = isFinite(lcr) ? fmt.format(lcr) + "%" : "∞";
+
+      setStatus(lcr);
+    }
+
+    makeRow("outflow", "Retail deposits — stable", 5);
+    makeRow("outflow", "Unsecured wholesale — non‑operational", 40);
+    makeRow("inflow", "Retail & SME inflows", 50);
+
+    document.getElementById("l1-amount").value = 800;
+    document.getElementById("l2a-amount").value = 150;
+    document.getElementById("l2b-amount").value = 60;
+    document.querySelectorAll("#outflow-rows .row-amount")[0].value = 5000;
+    document.querySelectorAll("#outflow-rows .row-amount")[1].value = 1200;
+    document.querySelectorAll("#inflow-rows .row-amount")[0].value = 900;
+
+    recalc();
+  })();
+</script>
